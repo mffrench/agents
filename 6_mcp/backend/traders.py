@@ -3,6 +3,7 @@ from .accounts_client import read_accounts_resource, read_strategy_resource
 from .tracers import make_trace_id
 from agents import Agent, Tool, Runner, OpenAIChatCompletionsModel, trace
 from openai import AsyncOpenAI
+from agents import set_trace_processors
 from dotenv import load_dotenv
 import os
 import json
@@ -16,6 +17,7 @@ from .templates import (
 from .mcp_servers import trader_mcp_servers, researcher_mcp_servers
 
 load_dotenv(override=True)
+import mlflow
 
 # deepseek_api_key = os.getenv("DEEPSEEK_API_KEY")
 # google_api_key = os.getenv("GOOGLE_API_KEY")
@@ -30,6 +32,11 @@ anthropic_api_key = os.getenv("ANTHROPIC_API_KEY")
 ANTHROPIC_BASE_URL = "https://api.anthropic.com/v1/"
 
 MAX_TURNS = 30
+
+set_trace_processors([])
+mlflow.openai.autolog()
+mlflow.set_experiment("traders-traces")
+mlflow.set_tracking_uri("http://localhost:6969")
 
 # openrouter_client = AsyncOpenAI(base_url=OPENROUTER_BASE_URL, api_key=openrouter_api_key)
 # deepseek_client = AsyncOpenAI(base_url=DEEPSEEK_BASE_URL, api_key=deepseek_api_key)
