@@ -5,6 +5,7 @@ so the whole trading floor still runs out of the box.
 """
 
 import os
+import time
 from dotenv import load_dotenv
 from massive import RESTClient
 from .market_simulator import simulated_price
@@ -33,13 +34,21 @@ price_methods = [_last_trade, _snapshot, _previous_close]
 plan_tier = 0
 
 
-def get_share_price(symbol: str) -> float:
+def get_share_price(symbol: str, **kwargs) -> float:
     """Return the current price for a symbol, from Massive or the simulator."""
-    if massive_api_key:
+    retry_count = kwargs.get('retry_count', 0)
+    market_open_is=is_market_open()
+    if market_open_is and massive_api_key and retry_count < 1:
         try:
             return get_share_price_massive(symbol)
         except Exception as e:
+            if retry_count < 1:
+                print(f"Massive API unavailable ({e}); sleeping for 60 seconds for retry (count: {retry_count})")
+                time.sleep(60)
+                return get_share_price(symbol, retry_count=1)
             print(f"Massive API unavailable ({e}); using a simulated price")
+    elif not market_open_is:
+        print("Market is not open; using a simulated price")
     return simulated_price(symbol)
 
 
@@ -55,7 +64,6 @@ def get_share_price_massive(symbol: str) -> float:
         except Exception:
             continue
     raise RuntimeError(f"No Massive price available for {symbol}")
-
 
 def is_market_open() -> bool:
     """Whether the US market is open; True on simulated data or if Massive is unreachable."""
