@@ -1,0 +1,110 @@
+services:
+
+  searXng.mpc4poor:
+    container_name: searXng.mpc4poor
+    hostname: searXng.mpc4poor
+    image: searxng/searxng:2026.5.9-0cba32c15
+    restart: unless-stopped
+    # Hardening: SearXNG handles arbitrary user queries and proxies third-party
+    # engines, so it has the largest abuse surface in this stack. We strip
+    # everything it doesn't need and bound resource use so a runaway worker
+    # can't take the host with it.
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 256
+    environment:
+      - SEARXNG_BASE_URL=http://searXng.mpc4poor:8080/
+      # Generate with `openssl rand -hex 32` and put in `.env` for production.
+      # The default below is acceptable for local/internal-only deployments
+      # because the limiter is off and the port isn't published.
+      - SEARXNG_SECRET_KEY=${SEARXNG_SECRET_KEY}
+    ports:
+      - "8080:8080"    
+    networks:
+      - mcp4poor
+    volumes:
+      - ./config/searxng/settings.yml:/etc/searxng/settings.yml:ro
+    # SearXNG writes runtime cache + uwsgi state under /var/cache + /tmp; with
+    # `read_only: true` we route those to tmpfs so the container itself stays
+    # immutable while the writable scratch space stays in RAM (and gets freed
+    # on restart).
+    tmpfs:
+      - /tmp:size=64m
+      - /var/cache/searxng:size=128m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://searXng.mpc4poor:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  fastCRW.mpc4poor:
+    container_name: fastCRW.mpc4poor
+    hostname: fastCRW.mpc4poor
+    image: ghcr.io/us/crw:latest
+    restart: unless-stopped
+    ports:
+      - "3000:3000"    
+    networks:
+      - mcp4poor
+    volumes:
+      - ./config/FastCRW.docker.toml:/app/FastCRW.docker.toml:ro
+    environment:
+      RUST_LOG: ${CRW_LOG_LEVEL:-info}
+      CRW_CONFIG: FastCRW.docker
+      CRW_API_KEY: ${CRW_API_KEY}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      CRW_LOG_LEVEL: ${CRW_LOG_LEVEL:-info}
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 512M
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      searXng.mpc4poor:
+        condition: service_healthy
+    # expose:
+    #   - "3000"
+    # healthcheck:
+    #   test: ["CMD", "curl", "-f", "http://127.0.0.1:3000/health"]
+    #   interval: 5s
+    #   timeout: 5s
+    #   retries: 12
+    #   start_period: 10s
+
+  # caddy:
+  #   image: caddy:2-alpine
+  #   restart: unless-stopped
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   networks:
+  #     - mcp4poor
+  #   volumes:
+  #     - ./Caddyfile:/etc/caddy/Caddyfile:ro
+  #     - caddy_data:/data
+  #     - caddy_config:/config
+  #   # depends_on:
+  #   #   crw:
+  #   #     condition: service_healthy
+
+# volumes:
+#   caddy_data:
+#   caddy_config:
+
+networks:
+  mcp4poor:
+    driver: 
+      bridge

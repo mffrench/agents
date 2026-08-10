@@ -1,0 +1,13 @@
+scrape.yourdomain.com {
+    encode gzip
+    reverse_proxy fastCRW.mpc4poor:3000
+
+    # Basic abuse protection at the edge
+    # rate_limit {
+    #     zone api {
+    #         key    {remote_host}
+    #         events 120
+    #         window 1m
+    #     }
+    # }
+}

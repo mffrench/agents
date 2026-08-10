@@ -218,5 +218,6 @@ memory.db
 6_mcp/frontend/node_modules/
 6_mcp/frontend/*.tsbuildinfo
 
+mlflow.db
 */mlflow.db
 mlartifacts/

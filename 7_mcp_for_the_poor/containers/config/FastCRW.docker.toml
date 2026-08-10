@@ -1,0 +1,53 @@
+# Docker-specific overrides (layered on top of config.default.toml).
+# Renderer failover order: HTTP → LightPanda → Chrome.
+# See documentation on original at https://github.com/us/crw/blob/main/config.docker.toml
+
+[request]
+deadline_ms_default = 15000
+auto_extend_deadline_for_ladder = true
+
+[server]
+rate_limit_rps = 0
+
+[renderer]
+http_timeout_ms = 4000
+#lightpanda_timeout_ms = 2500
+#chrome_timeout_ms = 30000
+#chrome_intercept_resources = true
+#chrome_nav_budget_ms = 12000
+#chrome_challenge_max_retries = 1
+#chrome_backend = "vanilla"
+#chrome_context_pool_enabled = true
+
+#[renderer.lightpanda]
+#ws_url = "ws://lightpanda:9222/"
+
+#[renderer.chrome]
+#ws_url = "ws://chrome:9222/"
+
+#[renderer.chrome_pool]
+#size = 8
+#reserved_interactive_renders = 3
+
+[search]
+searxng_url = "http://searXng.mpc4poor:8080"
+query_expand = true
+query_expand_variants = 3
+answer_calibrated = true
+
+[map.url_filter]
+strip_tracking_params = true
+drop_action_urls = true
+gov_tld_drop_actions = false
+
+[document]
+enabled = true
+max_pages = 0
+attempt_scanned = false
+max_upload_bytes = 52428800
+upload_concurrency = 2
+max_concurrent_parses = 2
+parse_timeout_ms = 30000
+max_decompressed_bytes = 104857600
+sandbox = true
+sandbox_memory_bytes = 536870912
