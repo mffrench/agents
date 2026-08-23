@@ -221,3 +221,4 @@ memory.db
 mlflow.db
 */mlflow.db
 mlartifacts/
+7_mcp_for_the_poor/memory
